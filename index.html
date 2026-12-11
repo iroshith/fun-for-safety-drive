@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>アクレス セーフティ・ルート</title>
+<meta name="claude:search" content="縦スクロールのトラック安全運転ゲーム。夜明けの道路でAIの警告を見て車線変更やブレーキで危険を避け、配送完了時に運転スコアが出る。朝焼けのアニメ調イラストで描かれ、キーボードとタッチで遊べる。レーンランナー、ドライブゲーム。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, hopeful early-morning drive; illustrated, not arcade-neon
+   IDEA: a dashcam monitor in the cab of a truck heading into the sunrise
+   PICTURE: the playable road, framed like an in-cab screen under a dawn sky banner
+   COLOUR/TYPE: dawn navy, sunrise orange, cab yellow; M PLUS Rounded 1c
+   LAYOUT: sky banner title, game first; notes beside on wide screens, below on phones */
+:root{color-scheme:light dark;--bg:light-dark(#f6efe6,#0e1830);--ink:light-dark(#1b2338,#f4ede4);--mut:light-dark(#5e6478,#a9b1c6);--sun:#f59a4a;--y:#f6c534;--r:#e8412e;--navy:#1c2a4a;--line:light-dark(#e3d7c6,#25345a);--card:light-dark(#fffaf3,#152244)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:linear-gradient(180deg,#1c2a4acc 0%,#1c2a4a55 55%,#f59a4a33 100%),url(assets/title.jpg) center 37%/cover;color:#fff;padding:clamp(36px,6vw,72px) max(5vw,16px) clamp(28px,4vw,44px)}
+.top>div{max-width:1240px;margin:auto}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.05;margin:0;font-weight:800;text-wrap:balance;text-shadow:0 2px 12px #0006}
+.sub{margin:10px 0 0;font-size:16px;opacity:.92;text-shadow:0 1px 6px #0007}
+.wrap{max-width:1240px;margin:auto;padding:28px max(5vw,16px) 56px;display:grid;grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:44px;align-items:start}
+@media(max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.cab{background:linear-gradient(180deg,#24345a,#162238);border-radius:26px;padding:14px;box-shadow:0 22px 44px #0e183055,inset 0 2px 0 #ffffff1c}
+.scr{position:relative;aspect-ratio:9/16;border-radius:14px;overflow:hidden;background:#0e1830;outline:3px solid #0a1020}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.rec{position:absolute;top:10px;left:12px;font:800 12px "M PLUS Rounded 1c";color:#fff;display:flex;gap:6px;align-items:center;text-shadow:0 1px 3px #000}
+.rec i{width:9px;height:9px;border-radius:50%;background:var(--r);animation:bl 1.2s infinite}
+@keyframes bl{50%{opacity:.2}}
+.pad{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px}
+.pad button{height:56px;border:0;border-radius:14px;background:#2f4170;color:#fff;font:800 16px "M PLUS Rounded 1c";cursor:pointer;touch-action:manipulation;box-shadow:inset 0 -3px 0 #0003}
+.pad button:active{background:var(--y);color:#1b2338}
+.pad .br{background:#a8382a}
+button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+</style>
+<header class="top"><div>
+<h1>アクレス セーフティ・ルート</h1>
+<p class="sub">夜明けの配送ルート。AIの警告を見て、事故ゼロで走り切ろう。</p>
+</div></header>
+<main class="wrap">
+<section>
+<div class="cab">
+<div class="scr"><canvas id="cv" width="720" height="1280" aria-label="ゲーム画面"></canvas><div class="rec"><i></i>REC</div></div>
+<div class="pad" aria-label="操作ボタン">
+<button id="bL" aria-label="左に車線変更">◀ 左へ</button>
+<button id="bB" class="br" aria-label="ブレーキ">ブレーキ</button>
+<button id="bR" aria-label="右に車線変更">右へ ▶</button>
+</div>
+</div>
+</section>
+<style>
+.side h2{font-size:22px;line-height:1.2;margin:0 0 12px;font-weight:800}
+.side p{color:var(--mut)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0 0 30px}
+kbd{display:inline-block;min-width:34px;text-align:center;padding:2px 8px;border:1px solid var(--line);border-bottom-width:3px;border-radius:8px;font:800 14px "M PLUS Rounded 1c";color:var(--ink);background:var(--card)}
+.pts{list-style:none;padding:0;margin:0 0 30px;border-top:1px solid var(--line)}
+.pts li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);color:var(--mut)}
+.pts span:last-child{white-space:nowrap;font-weight:800;color:var(--ink)}
+.pts .plus span:last-child{color:var(--sun)}
+.gal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.gal figure{margin:0;text-align:center}
+.gal img{width:100%;height:84px;object-fit:contain}
+.gal figcaption{font-size:13px;color:var(--mut)}
+.cred{font-size:14px;color:var(--mut);margin:10px 0 0}
+</style>
+<aside class="side">
+<h2>操作</h2>
+<div class="keys">
+<span><kbd>←</kbd> <kbd>→</kbd></span><span>車線変更</span>
+<span><kbd>↓</kbd> / <kbd>Space</kbd></span><span>ブレーキ（長押し）</span>
+<span><kbd>↑</kbd></span><span>加速（制限速度を超えると減点）</span>
+<span><kbd>Enter</kbd></span><span>スタート／リトライ</span>
+</div>
+<h2>運転スコアの付き方</h2>
+<ul class="pts">
+<li><span>100点から開始</span><span>100</span></li>
+<li><span>事故（衝突）</span><span>−25</span></li>
+<li><span>ヒヤリハット（警告後の回避が遅い）</span><span>−5</span></li>
+<li><span>急ブレーキ（高速からの強い制動）</span><span>−3</span></li>
+<li><span>速度超過（1秒ごと）</span><span>−1</span></li>
+<li class="plus"><span>警告から1秒以内に回避</span><span>+2</span></li>
+</ul>
+<h2>登場するもの</h2>
+<div class="gal">
+<figure><img src="assets/truck.png" alt="アクレスのトラック"><figcaption>自車</figcaption></figure>
+<figure><img src="assets/car.png" alt="青い乗用車"><figcaption>乗用車</figcaption></figure>
+<figure><img src="assets/bicycle.png" alt="自転車"><figcaption>自転車</figcaption></figure>
+<figure><img src="assets/pedestrian.png" alt="歩行者"><figcaption>歩行者</figcaption></figure>
+<figure><img src="assets/cone.png" alt="工事コーン"><figcaption>工事規制</figcaption></figure>
+</div>
+<p class="cred">イラストはすべて Nano Banana 3 で生成。</p>
+</aside>
+</main>
+<script>
+{
+const cv=document.getElementById('cv'),x=cv.getContext('2d'),W=360,H=640;
+x.scale(2,2);
+const L=[90,180,268],PY=515,GOAL=6000,LIMIT=320;
+const FILES={truck:'png',road:'jpg',car:'png',pedestrian:'png',bicycle:'png',cone:'png',title:'jpg'};
+const img={};
+Object.keys(FILES).forEach(n=>{const i=new Image();i.onload=()=>{img[n]=i};i.src='assets/'+n+'.'+FILES[n]});
+const TW=56,TH=128;
+const TYPES={
+car:{sp:150,w:50,h:100,lab:'前方車両 減速'},
+bicycle:{sp:70,w:28,h:80,lab:'自転車 接近'},
+cone:{sp:0,w:40,h:40,lab:'工事規制'},
+pedestrian:{sp:0,w:40,h:44,lab:'歩行者 横断'}};
+const FONT='"M PLUS Rounded 1c",sans-serif';
+let S,state='title',keys={},last=0,roadY=0,flash=0,alertT=0,alertTxt='';
+function reset(){S={lane:1,px:L[1],v:260,dist:0,score:100,hz:[],spawn:1.2,inv:0,acc:0,hiyari:0,brakes:0,speedT:0,overAcc:0,react:[],braking:false,good:0}}
+reset();
+function spawn(){
+const ks=Object.keys(TYPES),k=ks[Math.random()*ks.length|0],t=TYPES[k];
+const ln=Math.random()*3|0;
+const h={k,...t,lane:ln,x:L[ln],y:-90,born:performance.now(),handled:false,hiy:false,dir:0};
+if(k==='pedestrian'){h.dir=Math.random()<.5?1:-1;h.x=h.dir>0?30:330;h.y=-60}
+S.hz.push(h);alertT=1.6;alertTxt=t.lab;
+}
+function laneOf(px){return L.reduce((b,c,i)=>Math.abs(c-px)<Math.abs(L[b]-px)?i:b,0)}
+function move(d){if(state!=='play')return;const n=Math.max(0,Math.min(2,S.lane+d));if(n!==S.lane){S.lane=n;react()}}
+function react(){
+const now=performance.now();
+for(const h of S.hz){if(!h.handled&&h.y>-90&&h.y<PY){h.handled=true;const rt=(now-h.born)/1000;S.react.push(rt);if(rt<1){S.score+=2;S.good++}}}
+}
+function upd(dt){
+const k=keys;
+const brk=k.ArrowDown||k[' ']||k.bB;
+if(brk&&!S.braking){if(S.v>300){S.brakes++;S.score-=3}react()}
+S.braking=!!brk;
+const target=brk?110:(k.ArrowUp?420:260);
+S.v+=(target-S.v)*Math.min(1,dt*(brk?3.2:1.4));
+if(S.v>LIMIT){S.overAcc+=dt;S.speedT+=dt;if(S.overAcc>=1){S.overAcc-=1;S.score-=1}}
+S.px+=(L[S.lane]-S.px)*Math.min(1,dt*10);
+S.dist+=S.v*dt/2;roadY=(roadY+S.v*dt)%H;
+S.spawn-=dt;if(S.spawn<=0){spawn();S.spawn=Math.max(.75,1.9-S.dist/6000)+Math.random()*.6}
+if(S.inv>0)S.inv-=dt;
+for(const h of S.hz){
+h.y+=(S.v-h.sp)*dt;
+if(h.dir){h.x+=h.dir*70*dt;h.lane=laneOf(h.x)}
+const same=Math.abs(h.x-S.px)<(h.w/2+TW/2-6);
+if(same&&!h.hiy&&h.y>PY-210&&h.y<PY-70&&S.lane===h.lane&&!h.dir){h.hiy=true;h.late=true}
+if(same&&S.inv<=0&&Math.abs(h.y-PY)<(h.h/2+TH/2-10)){
+S.acc++;S.score-=25;S.inv=1.6;S.v=70;flash=.5;h.dead=true;h.late=false}
+if(h.y>PY+60&&h.late){h.late=false;S.hiyari++;S.score-=5}
+}
+S.hz=S.hz.filter(h=>!h.dead&&h.y<H+140&&h.x>-40&&h.x<W+40);
+if(alertT>0)alertT-=dt;if(flash>0)flash-=dt;
+S.score=Math.max(0,Math.min(100,S.score));
+if(S.dist>=GOAL){state='done'}
+}
+function rr(X,Y,w,h,r){x.beginPath();x.roundRect(X,Y,w,h,r);x.fill()}
+function drawRoad(){
+if(img.road){x.drawImage(img.road,0,roadY-H,W,H);x.drawImage(img.road,0,roadY,W,H)}
+else{x.fillStyle='#4f8a3c';x.fillRect(0,0,W,H);x.fillStyle='#4a4d55';x.fillRect(40,0,280,H);x.fillStyle='#f6c534';for(let y=-128+roadY%128;y<H;y+=128){x.fillRect(133,y,4,64);x.fillRect(223,y,4,64)}}
+const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(245,154,74,.22)');g.addColorStop(.45,'rgba(245,154,74,0)');g.addColorStop(1,'rgba(28,42,74,.18)');x.fillStyle=g;x.fillRect(0,0,W,H);
+}
+function sprite(n,cx,cy,w,h,rot,fb){
+if(!img[n]){fb();return}
+x.save();x.translate(cx,cy);if(rot)x.rotate(rot);x.drawImage(img[n],-w/2,-h/2,w,h);x.restore()}
+function drawTruck(cx,cy){
+sprite('truck',cx,cy,TW,TH,0,()=>{x.fillStyle='#f0ede6';rr(cx-28,cy-30,56,92,6);x.fillStyle='#f6c534';rr(cx-28,cy-64,56,36,9);x.fillStyle='#1b2338';x.font='800 12px '+FONT;x.textAlign='center';x.fillText('アクレス',cx,cy+20)})}
+function drawHz(h){
+const fb=()=>{x.fillStyle=h.k==='car'?'#3f74c9':h.k==='cone'?'#ff6a13':h.k==='bicycle'?'#ef7f2e':'#d63b8f';rr(h.x-h.w/2,h.y-h.h/2,h.w,h.h,10)};
+sprite(h.k,h.x,h.y,h.w,h.h,h.dir?h.dir*Math.PI/2:0,fb);
+}
+function hud(){
+x.fillStyle='rgba(16,26,48,.72)';x.fillRect(0,0,W,58);
+x.fillStyle='#d9e0f0';x.textAlign='left';x.font='500 12px '+FONT;x.fillText('運転スコア',96,22);x.fillText('速度',214,22);
+x.font='800 24px '+FONT;x.fillStyle=S.score>=80?'#f6c534':S.score>=60?'#fff':'#ff7a66';x.fillText(Math.round(S.score),96,48);
+const kmh=Math.round(S.v/4.4);x.fillStyle=S.v>LIMIT?'#ff7a66':'#fff';x.fillText(kmh+'km/h',214,48);
+x.fillStyle='rgba(255,255,255,.25)';rr(12,64,W-24,6,3);
+const pg=x.createLinearGradient(12,0,W-12,0);pg.addColorStop(0,'#f6c534');pg.addColorStop(1,'#f59a4a');x.fillStyle=pg;rr(12,64,Math.max(6,(W-24)*Math.min(1,S.dist/GOAL)),6,3);
+x.fillStyle='#fff';x.font='800 11px '+FONT;x.textAlign='right';x.shadowColor='#0008';x.shadowBlur=4;x.fillText('配送 '+Math.round(S.dist/GOAL*100)+'%',W-12,88);x.shadowBlur=0;
+if(alertT>0){const a=Math.min(1,alertT*2);x.globalAlpha=a;x.fillStyle='#e8412e';x.shadowColor='#0006';x.shadowBlur=10;rr(36,100,288,46,14);x.shadowBlur=0;x.fillStyle='#fff';x.textAlign='center';x.font='800 18px '+FONT;x.fillText('⚠ AI警告：'+alertTxt,180,130);x.globalAlpha=1}
+if(flash>0){x.fillStyle=`rgba(232,65,46,${flash})`;x.fillRect(0,0,W,H)}
+}
+function panel(t1,t2,lines,btn){
+const titleArt=state==='title'&&img.title;
+if(titleArt){x.drawImage(img.title,0,0,W,H)}
+const g=x.createLinearGradient(0,titleArt?H*.5:0,0,H);g.addColorStop(0,'rgba(14,24,48,0)');g.addColorStop(titleArt?.35:0,'rgba(14,24,48,.82)');g.addColorStop(1,'rgba(14,24,48,.94)');
+x.fillStyle=titleArt?g:'rgba(14,24,48,.84)';x.fillRect(0,0,W,H);
+const top=titleArt?408:170;
+x.textAlign='center';x.fillStyle='#f6c534';x.font='800 '+(titleArt?30:26)+'px '+FONT;x.shadowColor='#0009';x.shadowBlur=8;x.fillText(t1,180,top);
+x.fillStyle='#fff';x.font='800 16px '+FONT;x.fillText(t2,180,top+34);x.shadowBlur=0;
+x.font='500 14px '+FONT;x.fillStyle='#e4e8f2';lines.forEach((l,i)=>x.fillText(l,180,top+(titleArt?72:92)+i*26));
+const bg=x.createLinearGradient(0,H-104,0,H-54);bg.addColorStop(0,'#f6c534');bg.addColorStop(1,'#f59a4a');x.fillStyle=bg;rr(90,H-104,180,50,25);
+x.fillStyle='#1b2338';x.font='800 18px '+FONT;x.fillText(btn,180,H-72);
+}
+function grade(s){return s>=95?'S':s>=85?'A':s>=70?'B':s>=50?'C':'D'}
+function frame(t){
+const dt=Math.min(.05,(t-last)/1000||0);last=t;
+if(state==='play')upd(dt);
+drawRoad();
+if(state!=='title'){S.hz.forEach(drawHz);if(!(S.inv>0&&(t/100|0)%2))drawTruck(S.px,PY);hud()}
+if(state==='title')panel('セーフティ・ルート','AIの警告で危険を先読みせよ',['← → で車線変更、↓ でブレーキ','赤い警告が出たらすぐ回避','6,000m の配送を事故ゼロで'],'スタート');
+if(state==='done'){const avg=S.react.length?(S.react.reduce((a,b)=>a+b,0)/S.react.length).toFixed(2)+'秒':'—';
+panel('配送完了　評価 '+grade(S.score),'運転スコア '+Math.round(S.score)+' 点',['事故 '+S.acc+' 件　ヒヤリハット '+S.hiyari+' 件','急ブレーキ '+S.brakes+' 回　速度超過 '+Math.round(S.speedT)+' 秒','警告からの平均反応 '+avg+'（即回避 '+S.good+' 回）'],'もう一度')}
+requestAnimationFrame(frame);
+}
+function go(){if(state!=='play'){reset();state='play'}}
+addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(e.key))e.preventDefault();
+if(e.repeat)return;
+if(e.key==='Enter'){go();return}
+if(state!=='play'&&e.key===' '){go();return}
+keys[e.key]=true;if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1)});
+addEventListener('keyup',e=>{keys[e.key]=false});
+cv.addEventListener('pointerdown',e=>{if(state!=='play'){go();return}const r=cv.getBoundingClientRect();move(e.clientX-r.left<r.width/2?-1:1)});
+const hold=(id,on,off)=>{const b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();on()});['pointerup','pointerleave','pointercancel'].forEach(v=>b.addEventListener(v,off))};
+hold('bL',()=>{go();move(-1)},()=>{});
+hold('bR',()=>{go();move(1)},()=>{});
+hold('bB',()=>{if(state!=='play'){go();return}keys.bB=true},()=>{keys.bB=false});
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
